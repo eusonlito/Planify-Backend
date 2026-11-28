@@ -118,7 +118,7 @@ class Calendar extends ModelAbstract
             FROM `calendar` c
             INNER JOIN `calendar_user` cu ON cu.`calendar_id` = c.`id`
             WHERE cu.`user_id` = :user_id
-            ORDER BY c.`name` ASC
+            ORDER BY casefold(c.name), c.id
         SQL;
     }
 

@@ -119,7 +119,7 @@ class TaskList extends ModelAbstract
             FROM `task_list` tl
             INNER JOIN `task_list_user` tlu ON tlu.`task_list_id` = tl.`id`
             WHERE tlu.`user_id` = :user_id
-            ORDER BY tl.`name` ASC
+            ORDER BY casefold(tl.name), tl.id
         SQL;
     }
 

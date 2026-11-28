@@ -156,7 +156,7 @@ class CalendarUser extends ModelAbstract
             FROM `calendar_user` cu
             INNER JOIN `user` u ON cu.user_id = u.id
             WHERE cu.calendar_id = :calendar_id
-            ORDER BY cu.role ASC, u.name ASC
+            ORDER BY cu.role ASC, casefold(u.name), u.id
         SQL;
     }
 

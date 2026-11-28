@@ -18,7 +18,29 @@ class Task extends ModelAbstract
 
     public static function create(int $taskListId, string $title): self
     {
+        $title = mb_trim($title);
+        if ($title === '') {
+            throw new \InvalidArgumentException('Task title is required');
+        }
+
         return Database::transaction(static function () use ($taskListId, $title): self {
+            $existing = self::database()->selectOne(
+                'SELECT t.id, t.completed_at, tl.sort FROM task t JOIN task_list tl ON tl.id = t.task_list_id
+                 WHERE t.task_list_id = :list AND casefold(t.title) = casefold(:title)
+                 ORDER BY (t.completed_at IS NOT NULL), t.id LIMIT 1',
+                ['list' => $taskListId, 'title' => $title]
+            );
+            if ($existing !== null) {
+                $id = (int)$existing['id'];
+                if ($existing['completed_at'] !== null) {
+                    self::database()->execute(self::markIncompleteSql(), ['id' => $id]);
+                    if ($existing['sort'] === 'updated_at') {
+                        self::reorderByList($taskListId);
+                    }
+                }
+                return self::findById($id);
+            }
+
             $id = self::database()->insert(self::createSql(), [
                 'task_list_id' => $taskListId,
                 'title' => $title,
@@ -27,7 +49,7 @@ class Task extends ModelAbstract
             self::reorderByList($taskListId);
 
             return self::findById($id);
-        });
+        }, immediate: true);
     }
 
     private static function createSql(): string
@@ -117,7 +139,14 @@ class Task extends ModelAbstract
             $base .= ' AND tlu.`dashboard` = :dashboard';
         }
 
-        $base .= ' ORDER BY (t.`completed_at` IS NOT NULL) ASC, t.`order` ASC';
+        $base .= ' ORDER BY (t.`completed_at` IS NOT NULL), ';
+        if (!isset($params['task_list_id']) && !isset($params['widget']) && !isset($params['dashboard'])) {
+            $base .= 'casefold(t.title), ';
+        }
+        if (isset($params['dashboard'])) {
+            $base .= 'casefold(tl.name), tl.id, ';
+        }
+        $base .= 't.`order`, t.id';
 
         return $base;
     }
@@ -245,8 +274,8 @@ class Task extends ModelAbstract
                 SELECT rn FROM (
                     SELECT t2.`id`, ROW_NUMBER() OVER (
                         ORDER BY
-                            CASE WHEN tl.`sort` = 'title' THEN t2.`title` END ASC,
-                            CASE WHEN tl.`sort` IN ('updated_at','custom') THEN t2.`updated_at` END DESC
+                            CASE WHEN tl.`sort` = 'title' THEN casefold(t2.`title`) END ASC,
+                            CASE WHEN tl.`sort` IN ('updated_at','custom') THEN t2.`updated_at` END DESC, t2.id
                     ) AS rn
                     FROM `task` t2
                     INNER JOIN `task_list` tl ON tl.`id` = t2.`task_list_id`

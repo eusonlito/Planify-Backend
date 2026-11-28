@@ -21,8 +21,7 @@ function flags(array $models): array {
 
 $file = tempnam(sys_get_temp_dir(), 'planify-dashboard-');
 register_shutdown_function(static fn() => unlink($file));
-$pdo = new PDO('sqlite:'.$file, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
-$pdo->exec('PRAGMA foreign_keys = ON');
+$pdo = Database::connect($file);
 new ReflectionProperty(Database::class, 'instance')->setValue(null, $pdo);
 new ReflectionProperty(DatabaseLog::class, 'config')->setValue(null, ['enabled' => false]);
 foreach (glob(dirname(__DIR__).'/migrations/*.sql') as $migration) $pdo->exec(file_get_contents($migration));

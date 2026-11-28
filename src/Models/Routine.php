@@ -117,7 +117,7 @@ class Routine extends ModelAbstract
     public static function findByUser(int $userId, string $timezone = 'UTC'): array
     {
         self::materializeForUser($userId, $timezone);
-        return self::withPersons(array_map(static fn($row) => new self($row), self::database()->select(self::SELECT.' ORDER BY r.title, r.id', ['user_id' => $userId])));
+        return self::withPersons(array_map(static fn($row) => new self($row), self::database()->select(self::SELECT.' ORDER BY casefold(r.title), r.id', ['user_id' => $userId])));
     }
 
     public static function materializeForUser(int $userId, string $timezone = 'UTC'): void

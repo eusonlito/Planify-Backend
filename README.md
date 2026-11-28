@@ -15,7 +15,7 @@ Backend robusto construido con PHP 8.5+, siguiendo una arquitectura orientada a 
 ## Requisitos
 
 - **PHP 8.5+**
-- Extensiones PHP: `pdo_sqlite`, `json`, `reflection`.
+- Extensiones PHP: `pdo_sqlite`, `mbstring`, `json`, `reflection`.
 - Servidor Web (Apache/Nginx) apuntando a `public/`.
 - SQLite3.
 

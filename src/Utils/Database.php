@@ -15,12 +15,13 @@ class Database
 
     private static function getInstance(): PDO
     {
-        if (isset(self::$instance)) {
-            return self::$instance;
-        }
+        return self::$instance ??= self::connect(self::file());
+    }
 
-        self::$instance = new PDO(
-            'sqlite:'.self::file(),
+    public static function connect(string $file): PDO
+    {
+        $db = PDO::connect(
+            'sqlite:'.$file,
             null,
             null,
             [
@@ -30,10 +31,11 @@ class Database
             ]
         );
 
-        self::$instance->exec('PRAGMA foreign_keys = ON;');
-        self::$instance->exec('PRAGMA busy_timeout = 5000;');
+        $db->exec('PRAGMA foreign_keys = ON;');
+        $db->exec('PRAGMA busy_timeout = 5000;');
+        $db->createFunction('casefold', static fn(string $text): string => mb_convert_case(mb_trim($text), MB_CASE_FOLD, 'UTF-8'), 1, \Pdo\Sqlite::DETERMINISTIC);
 
-        return self::$instance;
+        return $db;
     }
 
     public function selectOne(string $sql, array $data = []): ?array

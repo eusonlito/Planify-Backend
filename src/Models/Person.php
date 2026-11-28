@@ -36,7 +36,7 @@ class Person extends ModelAbstract
 
     public static function findVisibleForUser(int $userId): array
     {
-        return array_map(static fn(array $row) => new self($row), self::database()->select(self::VISIBLE.' ORDER BY p.name COLLATE NOCASE, p.id', ['user_id' => $userId]));
+        return array_map(static fn(array $row) => new self($row), self::database()->select(self::VISIBLE.' ORDER BY casefold(p.name), p.id', ['user_id' => $userId]));
     }
 
     public static function findByIdAndOwner(int $id, int $userId): self
@@ -103,7 +103,7 @@ class Person extends ModelAbstract
                 WHERE e.id IN (SELECT value FROM json_each(:ids))
             ) x
             INNER JOIN person p ON p.id=x.person_id
-            ORDER BY p.name COLLATE NOCASE, p.id
+            ORDER BY casefold(p.name), p.id
         SQL, ['ids' => json_encode(array_values($eventIds))]);
         return self::group($rows, 'event_id');
     }
@@ -116,7 +116,7 @@ class Person extends ModelAbstract
             SELECT rp.routine_id, p.id, p.user_id, p.name, p.color
             FROM routine_person rp INNER JOIN person p ON p.id=rp.person_id
             WHERE rp.routine_id IN (SELECT value FROM json_each(:ids))
-            ORDER BY p.name COLLATE NOCASE, p.id
+            ORDER BY casefold(p.name), p.id
         SQL, ['ids' => json_encode(array_values($routineIds))]);
         return self::group($rows, 'routine_id');
     }

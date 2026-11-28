@@ -258,7 +258,7 @@ When an endpoint returns an object or a list of objects, they map to the followi
   - `task_list_id` (int, optional)
   - `widget` (boolean, optional)
   - `dashboard` (boolean, optional: only tasks from lists the user shows on the dashboard)
-- **Output**: Array of `Task` objects.
+- **Output**: Array of `Task` objects. Pending tasks precede completed ones. The global view sorts by title ignoring case. Each individual list keeps its configured sort (title, last update or custom).
 
 ### `GET /task/detail`
 - **Auth Required**: Yes
@@ -271,7 +271,7 @@ When an endpoint returns an object or a list of objects, they map to the followi
 - **Input**:
   - `task_list_id` (int)
   - `title` (string)
-- **Output**: `Task` object.
+- **Output**: The pending `Task`. Adding an existing title in the same list reopens that task. Matching ignores case and surrounding whitespace and preserves the original title and ID.
 
 ### `PATCH /task/update`
 - **Auth Required**: Yes

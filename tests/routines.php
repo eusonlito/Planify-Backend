@@ -15,8 +15,7 @@ function check(bool $condition, string $message): void {
 $file = tempnam(sys_get_temp_dir(), 'planify-routine-');
 $originalPid = getmypid();
 register_shutdown_function(static function () use ($file, $originalPid) { if (getmypid() === $originalPid) unlink($file); });
-$pdo = new PDO('sqlite:'.$file, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-$pdo->exec('PRAGMA foreign_keys = ON');
+$pdo = Database::connect($file);
 new ReflectionProperty(Database::class, 'instance')->setValue(null, $pdo);
 new ReflectionProperty(DatabaseLog::class, 'config')->setValue(null, ['enabled' => false]);
 foreach (glob(dirname(__DIR__).'/migrations/*.sql') as $migration) {
@@ -76,8 +75,7 @@ if (function_exists('pcntl_fork')) {
     for ($i=0; $i<3; $i++) {
         $pid = pcntl_fork();
         if ($pid === 0) {
-            $connection = new PDO('sqlite:'.$file, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-            $connection->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
+            $connection = Database::connect($file);
             new ReflectionProperty(Database::class, 'instance')->setValue(null, $connection);
             for ($j=0; $j<3; $j++) Routine::materializeForUser(1, 'UTC');
             exit(0);
